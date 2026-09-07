@@ -312,6 +312,8 @@ are all audible before they are measurable.
 
 **How to fix.** Spot-check ten clips from `child_v2_final/` against the same
 ten in `child/`, listening for onsets and endings in particular, before the
-corpus is used for anything.
+corpus is used for anything. ToDo.md item 2 names ten chosen to cover the
+three failure modes: heavy VAD silencing, high spectral distortion, and clips
+short enough that a trimmed onset takes a whole word.
 
 ---

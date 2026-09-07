@@ -7,8 +7,9 @@ diarization step feeding a child/adult classifier.
 Started before May 2025, last worked on 19 June 2025, picked back up
 7 September 2026.
 
-**Companion notes:** [ToDo.md](ToDo.md) is what is left.
-[Mistakes.md](Mistakes.md) is every problem found and how it was resolved.
+**Companion notes:** [Structure.md](Structure.md) is where everything is and
+how to run it. [ToDo.md](ToDo.md) is what is left. [Mistakes.md](Mistakes.md)
+is every problem found and how it was resolved.
 
 ## What this is for
 
@@ -31,45 +32,9 @@ listening through them by hand.
 | Preprocessing chain | Working. 222 clips, 15.7 min, mean 4.23 s |
 | Project size | 273 MB, down from 2.2 GB |
 | Diarization | Working, and runs offline from the local model cache |
-| Child training class | 222 clips ready in `After Encoding/dataset/child` |
+| Child training class | 222 clips, speaker labels in `speakers.csv` |
 | Adult training class | **Missing. Nothing in this project supplies it** |
 | Classifier | Not trained. Blocked on the adult class |
-
-## Layout
-
-```
-README.md                   this file
-ToDo.md                     what is left
-Mistakes.md                 problems found, and their fixes
-
-Final Diarization/          audio preprocessing
-  child/                    222 raw clips, 44.1 kHz. Filenames are transcripts
-  3in1.py                   the chain: noise -> vad -> loudness
-  child_v2_step1_noise/       its intermediates
-  child_v2_step2_speech/
-  child_v2_final/           its output, 16 kHz, -23 LUFS
-  backgroundCleaning.py     stage 1 on its own: child -> child_v2_step1_noise
-  speech_detection.py       stage 2 on its own: -> child_v2_step2_speech
-  loudnessNormalization.py  stage 3 on its own: -> child_v2_final
-  plot_waveforms.py         before/after waveform plot for one file
-
-DiarizationYENİİİ/          speaker work
-  voices/clean_9m.WAV       9 min 53 s recording, 48 kHz
-  voices/FINAL.wav          31 s recording, 16 kHz
-  loudness_normalized_audio/  both, normalised
-  diarization/
-    diarization.py          pyannote speaker-diarization-3.1
-    test_audios/            13 short reference clips
-  After Encoding/
-    build_dataset.py        fills dataset/, preps the test segments
-    interpreting.py         WavLM embeddings -> logistic regression
-    acoustic_age.py         F0 + formant profiler for triaging recordings
-    dataset/child/          222 clips
-    dataset/adult/          empty; README.md says what is needed
-    test/test_model.py      runs the trained model over the test segments
-    test/segments/          12 diarized segments from FINAL.wav
-    test/segments_prepped/  same, preprocessed to match training audio
-```
 
 ## How the pieces work
 
@@ -95,38 +60,6 @@ segments and writes per-file probabilities to `test_results.csv`.
 **Triage.** `acoustic_age.py` profiles a folder on F0 and LPC formant
 dispersion against the child corpus. Dispersion tracks vocal tract length, so
 it separates children from adults where F0 alone cannot.
-
-## Order to run things
-
-```bash
-# 1. corpus
-python3 "Final Diarization/3in1.py"
-
-# 2. dataset (will report the adult class as blocked)
-python3 "DiarizationYENİİİ/After Encoding/build_dataset.py"
-
-# 3. train, once dataset/adult has recordings
-python3 "DiarizationYENİİİ/After Encoding/interpreting.py"
-
-# 4. inference over the diarized segments
-python3 "DiarizationYENİİİ/After Encoding/test/test_model.py"
-```
-
-Diarization is separate and needs no token, because every pyannote checkpoint
-is already in the local Hugging Face cache:
-
-```bash
-HF_HUB_OFFLINE=1 python3 "DiarizationYENİİİ/diarization/diarization.py"
-```
-
-Without `HF_HUB_OFFLINE=1` the script reads a token from the `HF_TOKEN`
-environment variable. Never put a token in the source.
-
-To check what a folder of new recordings actually contains:
-
-```bash
-python3 "DiarizationYENİİİ/After Encoding/acoustic_age.py" /path/to/folder
-```
 
 ## What was done on 7 September 2026
 
@@ -168,8 +101,7 @@ making it runnable again and writing down what it does.
 **Established but not fixed**
 
 - There is no adult speech anywhere in this project. See below.
-- The train/test split still leaks speakers, and nobody has listened to the
-  new corpus. Both are in ToDo.md.
+- Nobody has listened to the new corpus. It is in ToDo.md.
 
 Every problem found, including the ones still open, is written up in
 [Mistakes.md](Mistakes.md).
@@ -233,13 +165,26 @@ about 12 seconds in total, which is far too little to train a class against
 `After Encoding/dataset/adult/README.md` lists what needs to be recorded.
 [ToDo.md](ToDo.md) lists the four routes out.
 
-## Known issue in training
+## How the train/test split is kept honest
 
 `interpreting.py` splits randomly unless a `speakers.csv` file sits next to it
-with `file,speaker` rows. Without it, clips of the same child can land in both
-the training and test halves and the reported accuracy measures voice
-recognition rather than age classification. The script prints a warning when
-that happens. Until the file exists, treat any score as an upper bound.
+with `file,speaker` rows. Without it, clips of the same child land in both
+halves and the reported accuracy measures voice recognition rather than age
+classification.
+
+That file exists for the child class. The corpus filenames are transcripts and
+carry no speaker identity, and no recording session notes were ever written,
+so the identities were recovered from the audio: each clip was located inside
+the eleven-speaker source recordings by cross-correlation and took the speaker
+of whichever recording contained it. 221 of 222 matched at a correlation peak
+of 0.96 or above. Per-clip evidence is in `speakers_evidence.csv`, and
+Mistakes.md item 15 has the detail.
+
+Two caveats remain. `GroupShuffleSplit` at `test_size=0.2` leaves only two or
+three of the eleven speakers in the test half, so the score swings on which
+ones; `GroupKFold` or `LeaveOneGroupOut` would be steadier. And the file covers
+the child class only — adult clips need rows of their own once they exist, or
+each becomes its own group and the leak returns on that side.
 
 ## Environment
 
@@ -251,4 +196,5 @@ Cached models, all usable offline: `pyannote/speaker-diarization-3.1`,
 `pyannote/segmentation-3.0`, `pyannote/wespeaker-voxceleb-resnet34-LM`,
 `microsoft/wavlm-base-plus`, and Silero VAD via `torch.hub`.
 
-The project is not under version control. See Mistakes.md item 17.
+The project is a git repository at `~/Documents/GitHub/Child-Speech`. The
+audio stays out of it; see [Structure.md](Structure.md) for where it lives.

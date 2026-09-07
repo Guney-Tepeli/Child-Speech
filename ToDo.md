@@ -1,8 +1,9 @@
 # ToDo
 
 Written 7 September 2026, after the pick-up session. Everything below is what
-is left. The finished work is described in [README.md](README.md); every
-problem found and how it was resolved is in [Mistakes.md](Mistakes.md).
+is left. The finished work is described in [README.md](README.md); where
+everything lives is in [Structure.md](Structure.md); every problem found and
+how it was resolved is in [Mistakes.md](Mistakes.md).
 
 ## Blocking
 
@@ -47,11 +48,58 @@ Mistakes.md item 16.
 
 Every check so far has been a measurement. Distortion is down from 23.55 dB to
 5.49 dB and loudness is on target, but nobody has actually listened to the new
-output. Spot-check ten clips before the corpus is used for anything.
+output.
+
+Ten clips picked to cover the three ways the chain can damage audio. Play each
+one from `child/` and then from `child_v2_final/`. `kept` is the fraction of
+output samples that still carry signal, `dist` the log-spectral distance to
+the raw clip in dB; corpus medians are 0.891 and 0.78.
+
+| Clip | What to listen for | kept | dist |
+| --- | --- | --- | --- |
+| `and then he found a dog ` | VAD silenced 72% of the clip | 0.279 | 0.49 |
+| `and then they fell to the water` | same, over 8.5 s | 0.285 | 1.14 |
+| `the little boy said shhhhh ` | the fricative may not survive VAD | 0.372 | 0.44 |
+| `they looked again and then they found a frog ` | worst distortion, musical noise | 0.999 | 10.72 |
+| `and the little boy called him` | distortion on a short clip | 0.998 | 8.55 |
+| `the owl comed out of his nest` | distortion | 0.998 | 8.53 |
+| `and then he's like no ` | shortest clip, clipped word onset | 0.994 | 0.99 |
+| `a dog fell out ` | short and distorted | 0.998 | 6.43 |
+| `and then they saw little baby frogs ` | typical clip | 0.901 | 0.85 |
+| `cause he thinks the frog might be in there ` | typical clip | 0.901 | 0.82 |
+
+Trailing spaces in those names are real. In `child_v2_final/` each one carries
+the `_noiseReduced_speech_lufs` suffix.
+
+### 3. Noise reduction is leaving too much background noise
+
+Heard on 7 September 2026, listening to `child_v2_final` against `child`. The
+measurements say the chain is gentle — 5.49 dB spectral distance to the raw
+audio, down from 23.55 dB — but gentle is not the same as clean, and the
+processed clips still carry audible background noise.
+
+The current setting is `prop_decrease=0.75` with stationary noise reduction.
+It was chosen to stop the filter eating speech, not to maximise how much noise
+it removes, and the sweep in README.md shows the trade: 0.90 buys +8.17 dB of
+SNR at 7.86 dB of distortion, against +6.67 dB at 3.63 dB for 0.75.
+
+Things to try, cheapest first:
+
+- Raise `prop_decrease` and listen again. The sweep numbers alone cannot say
+  where the audible break-even sits.
+- `stationary=False`. The recordings are room noise plus whatever moved during
+  the session; a stationary profile cannot follow that.
+- Estimate the noise profile from a genuinely silent stretch of each recording
+  and pass it to `noisereduce` explicitly, rather than letting it infer one
+  from a clip that is mostly speech.
+- A learned denoiser if none of the above is enough.
+
+Whatever changes, re-measure distortion and re-listen. This item exists
+because a measurement said one thing and an ear said another.
 
 ## Worth doing, not urgent
 
-### 3. Consider a stronger classifier head
+### 4. Consider a stronger classifier head
 
 `interpreting.py` mean-pools WavLM across time and fits logistic regression.
 That throws away the temporal structure. If accuracy is short once real adult
