@@ -49,6 +49,11 @@ disfluency marked. It is the right material for building and testing the
 pipeline, and the wrong material for training the detector. See
 [ToDo.md](ToDo.md) for the corpora that would supply it.
 
+It may still earn a role. Fluent, speaker-labelled child speech with a
+measured preprocessing chain is exactly the substrate for injecting synthetic
+disfluencies into, which is one of the two candidate directions in ToDo.md
+Phase 3.
+
 ## Status
 
 | Piece | State |
