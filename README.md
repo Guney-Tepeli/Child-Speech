@@ -1,8 +1,15 @@
 # Child Speech
 
-Two pieces of the same project: an audio preprocessing chain that turns raw
-child speech recordings into a clean training corpus, and a speaker
-diarization step feeding a child/adult classifier.
+AI-assisted detection of stuttering in children. The end goal is a system
+that listens to a recorded assessment session and tells a clinician where the
+disfluencies are and how severe they look, so that scoring a session does not
+mean listening through it by hand.
+
+What exists so far is the groundwork rather than the detector: an audio
+preprocessing chain that turns raw child speech recordings into a clean
+training corpus, and a speaker diarization step feeding a child/adult
+classifier, which is what separates the child's turns from the examiner's
+before anything is measured.
 
 Started before May 2025, last worked on 19 June 2025, picked back up
 7 September 2026.
@@ -25,6 +32,14 @@ recording of a session, splits it by speaker, and labels each speaker as the
 child or the adult, so that future sessions can be segmented without anyone
 listening through them by hand.
 
+Neither of those is the target task. Stuttering detection needs speech from
+children who stutter, labelled at the disfluency level — repetitions,
+prolongations, blocks. This corpus has none: it is typically-developing
+children narrating a story, and the filenames are clean transcripts with no
+disfluency marked. It is the right material for building and testing the
+pipeline, and the wrong material for training the detector. See
+[ToDo.md](ToDo.md) for the corpora that would supply it.
+
 ## Status
 
 | Piece | State |
@@ -34,7 +49,8 @@ listening through them by hand.
 | Diarization | Working, and runs offline from the local model cache |
 | Child training class | 222 clips, speaker labels in `speakers.csv` |
 | Adult training class | **Missing. Nothing in this project supplies it** |
-| Classifier | Not trained. Blocked on the adult class |
+| Child/adult classifier | Not trained. Blocked on the adult class |
+| Stuttering detector | Not started. No stutter-labelled audio in the project |
 
 ## How the pieces work
 
@@ -185,6 +201,42 @@ three of the eleven speakers in the test half, so the score swings on which
 ones; `GroupKFold` or `LeaveOneGroupOut` would be steadier. And the file covers
 the child class only — adult clips need rows of their own once they exist, or
 each becomes its own group and the leak returns on that side.
+
+## What the literature review says
+
+Three workbooks in `Excel Tabloları/` hold the review that was done before any
+code: 79 algorithm records pulled from the papers, consolidated into 33 by
+algorithm, plus 9 candidate datasets and 6 papers read in detail. Citations
+are `[n]` with the name of whoever read the paper.
+
+**On accuracy.** Sequence models lead on the fluency tasks: RNN/LSTM reaches
+90-97%, BiLSTM 94.1%. CNNs on spectrograms sit around 90% in controlled
+settings but drop to 77-79% when asked to separate four defect classes
+(stuttering 78.95%, dyslexia 77.25%, dysphonia 76.4%). Classical ML on
+engineered features reaches 85-95% on binary tasks, and LDA with SMOTE hit 93%
+on landmark features. wav2vec 2.0 fine-tuning gets 76.9%, lower than the
+headline numbers but from roughly 30 minutes of labelled child speech, and it
+showed the least variance across folds. Text-side, BERT embeddings with
+gradient boosting reached ~96% on narrative tasks.
+
+Two numbers matter more than the leaderboard. Off-the-shelf ASR runs at a
+9.3-53.3% word error rate on children's speech, and Whisper's error rate rises
+to ~23% for children with moderate autism. Anything that routes through a
+transcript inherits that. And speech enhancement is not cosmetic: MFFR-Net
+improved STOI by 17.3%, lightweight SRU improved PESQ by 0.69, both measured
+as gains to downstream accuracy.
+
+**On the field.** The review paper on stuttering identification names the
+recurring problems as small datasets, no standardisation, and poor
+generalisation, and points at self-supervised models as the way out. That is
+consistent with the wav2vec result above: lower peak accuracy, far less label
+hunger, steadier across folds.
+
+**On labels.** Clinical annotation covers primary types (repetitions,
+prolongations, blocks), secondary behaviours (facial grimaces, head and body
+movement) and tension severity 0-3. Video helps human raters on prolongations
+and multisyllable repetitions, which is worth knowing before assuming
+audio-only labels can be reproduced from audio-only models.
 
 ## Environment
 

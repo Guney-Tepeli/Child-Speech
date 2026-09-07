@@ -298,6 +298,24 @@ A full copy taken before the repository existed, audio included, is kept at
 
 ---
 
+### 18. The notes did not say what the project was for
+
+**What happened.** README.md opened by describing a preprocessing chain and a
+child/adult classifier. Neither is the point. The project is AI-assisted
+detection of stuttering in children; both of those are groundwork for it.
+
+**Why it mattered.** Anyone picking the repository up, including its own
+author after two months away, would optimise the pipeline and never notice
+that the corpus cannot train the target task. It has no disfluency labels and
+the children in it are typically developing. The ToDo list read as though the
+adult class were the last blocker, when it only unblocks diarization.
+
+**Fix.** README.md now states the goal first and says plainly what the corpus
+can and cannot be used for. The literature review in `Excel Tabloları/` is
+summarised there, and getting stutter-labelled audio is ToDo.md item 1.
+
+---
+
 ## Still open
 
 ### 16. Nobody has listened to the output

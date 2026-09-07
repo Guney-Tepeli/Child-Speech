@@ -32,6 +32,15 @@ ToDo.md                     what is left
 Mistakes.md                 problems found, and their fixes
 Structure.md                this file
 
+Excel Tabloları/            the literature review behind the project
+  algoritmalar tablosu.xlsx   sheet "By paper": 79 algorithm records, one per
+                              algorithm per paper. Sheet "Merged by
+                              algorithm": the same consolidated to 33
+  Dataset - Algorithms.xlsx   sheet "Datasets": 10 candidate corpora, which
+                              disorder each is labelled for, and the pipeline
+                              considered for it
+  Important Articles.xlsx     6 papers read in detail
+
 Final Diarization/          audio preprocessing
   3in1.py                   the chain: noise -> vad -> loudness
   backgroundCleaning.py     stage 1 alone: child -> child_v2_step1_noise
@@ -61,6 +70,33 @@ DiarizationYENİİİ/          speaker work
     test/segments/          (not in git) 12 diarized segments from FINAL.wav
     test/segments_prepped/  (not in git) same, preprocessed to match training
 ```
+
+## The review workbooks
+
+`Excel Tabloları/` is where the project's reasoning lives, and it is the only
+part of the repository not driven by a script.
+
+`algoritmalar tablosu.xlsx` has one sheet per level of detail. **By paper** is
+one row per algorithm per paper, 79 rows, which is the raw reading. **Merged
+by algorithm** is the same material consolidated to 33 rows, one per
+algorithm, which is what to read when choosing an approach. Both were
+originally one sheet with the two tables side by side at different column
+offsets, which made sorting either one scramble the other.
+
+`Dataset - Algorithms.xlsx` is one row per candidate corpus. `Stutter labels`
+says whether the corpus can train the target task at all; only four rows can.
+`Candidate pipeline` is the approach considered for that corpus, and it is
+empty for every stutter corpus, which is exactly the gap ToDo.md item 1 is
+about. `Label granularity`, `Hours` and `Access terms` are new and unfilled:
+they are the three facts that decide which corpus to pursue, and none of them
+was recorded.
+
+Citation numbers were removed from these tables on 7 September 2026. They read
+`name [n]` and pointed at a numbered bibliography that does not exist in the
+repository, so they identified nothing. `Important Articles.xlsx` holds the
+six papers that were read in full, with their links.
+
+README.md summarises what the review concluded; the workbooks hold the detail.
 
 ## Filenames
 

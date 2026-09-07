@@ -7,8 +7,44 @@ how it was resolved is in [Mistakes.md](Mistakes.md).
 
 ## Blocking
 
-### 1. Get adult speech recordings
+### 1. Get stutter-labelled child speech
 
+Nothing in this project can train the detector the project is for. The 222
+clips are typically-developing children narrating a story, and the filenames
+are clean transcripts with no disfluency marked. Fixing the adult class, the
+split and the noise reduction all improve the pipeline; none of them produces
+a stuttering label.
+
+`Excel Tabloları/Dataset - Algorithms.xlsx` lists three stutter-labelled
+corpora, none of them downloaded yet:
+
+| Corpus | What is in it | Access |
+| --- | --- | --- |
+| TalkBank Voices-CWS | 11 female, 11 male, reading task | https://sla.talkbank.org/TBB/fluency/Voices-CWS/reading/10ma.cha |
+| UCLASS | Counts not recorded | https://xip.uclb.com/product/uclass |
+| FluencyBank - Hakim | 14 boys, 2 girls | https://talkbank.org/fluency/access/Hakim.html |
+
+SEP-28k comes up repeatedly in the papers as the benchmark for stuttering
+event detection and is not in the table; it belongs there.
+
+What has to be settled before downloading anything:
+
+- **Which label scheme.** The clinical annotation work distinguishes primary
+  types (repetition, prolongation, block), secondary behaviours, and a 0-3
+  tension score. Picking one decides what the model can ever output.
+- **Whether the labels are per-event or per-clip.** Event detection and
+  clip-level severity are different problems with different metrics.
+- **Access terms.** These are clinical recordings of children. Read what each
+  corpus permits before the audio lands on a laptop.
+- **Whether the local corpus still has a role.** It is unlabelled for
+  stuttering, but it is the same population and the same recording style, so
+  it may be worth keeping for self-supervised pre-training or as a
+  fluent-speech control set.
+
+### 2. Get adult speech recordings
+
+This one is for the diarization side, not the detector: telling the child's
+turns from the examiner's is what makes a session recording usable at all.
 `After Encoding/dataset/adult/` is empty and nothing in this project can fill
 it. Both diarized speakers in `clean_9m.WAV` and all of `test_audios` profile
 as children; the only adult-sounding material is 12 segments from `FINAL.wav`,
@@ -42,7 +78,7 @@ python3 build_dataset.py && python3 interpreting.py && python3 test/test_model.p
 
 ## Should do before trusting any score
 
-### 2. Listen to a sample of child_v2_final
+### 3. Listen to a sample of child_v2_final
 
 Mistakes.md item 16.
 
@@ -71,7 +107,7 @@ the raw clip in dB; corpus medians are 0.891 and 0.78.
 Trailing spaces in those names are real. In `child_v2_final/` each one carries
 the `_noiseReduced_speech_lufs` suffix.
 
-### 3. Noise reduction is leaving too much background noise
+### 4. Noise reduction is leaving too much background noise
 
 Heard on 7 September 2026, listening to `child_v2_final` against `child`. The
 measurements say the chain is gentle — 5.49 dB spectral distance to the raw
@@ -99,11 +135,18 @@ because a measurement said one thing and an ear said another.
 
 ## Worth doing, not urgent
 
-### 4. Consider a stronger classifier head
+### 5. Consider a stronger classifier head
 
 `interpreting.py` mean-pools WavLM across time and fits logistic regression.
 That throws away the temporal structure. If accuracy is short once real adult
 data arrives, attention pooling or a small MLP head is the next thing to try.
+
+The literature review points the same way for the detector itself, and more
+strongly: mean-pooling is defensible for child versus adult, which is a
+property of the whole clip, and indefensible for stuttering, which is an event
+at a point in time. RNN/LSTM and BiLSTM report 90-97% on fluency tasks
+precisely because they keep the sequence. See the review section in
+[README.md](README.md).
 
 ---
 
