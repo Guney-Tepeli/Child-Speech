@@ -1,0 +1,296 @@
+# Mistakes
+
+Every problem found while picking this project back up on 7 September 2026,
+with what it cost and how it was resolved. Kept as a record so the same
+things are not repeated on the next pass.
+
+Seventeen entries: fourteen fixed, three still open.
+
+---
+
+## Fixed
+
+### 1. The preprocessing chain ran in the wrong order
+
+**What happened.** `3in1.py` ran voice activity detection first, zeroing every
+non-speech sample, then handed the result to `noisereduce`.
+
+**Why it was wrong.** `noisereduce` estimates its stationary noise profile
+from the signal it is given. An input that is roughly half exact digital
+silence produces a profile that describes nothing real, and the filter then
+cuts into the speech instead of the noise.
+
+**What it cost.** Root-mean-square log-spectral distance between the processed
+speech and the raw speech was 23.55 dB, measured over ten random files.
+
+**Fix.** The chain was rewritten to run noise reduction first, then the VAD,
+then loudness normalisation. Distance dropped to 5.49 dB on the same files.
+The rewrite now carries the name `3in1.py`; the version described here was
+deleted on 7 September 2026, once these measurements were on record.
+
+---
+
+### 2. `prop_decrease` was left at the library default
+
+**What happened.** `noisereduce.reduce_noise` was called without
+`prop_decrease`, so it used 1.0 and tried to remove the noise completely.
+
+**Why it was wrong.** At full strength the filter buys signal-to-noise ratio
+by destroying the speech underneath. The damage does not show up by ear after
+loudness normalisation puts the level back, which is why it survived.
+
+**What it cost.** 54.52 dB of spectral distortion, an order of magnitude worse
+than any other setting tested.
+
+**Fix.** Swept 0.70 to 0.90 over twelve files and settled on 0.75, where the
+SNR gain curve flattens but distortion has not yet climbed: 3.63 dB distortion
+for a 6.67 dB SNR gain.
+
+| prop_decrease | Distortion | SNR gain |
+| --- | --- | --- |
+| 0.70 | 2.98 dB | +3.90 dB |
+| **0.75** | **3.63 dB** | **+6.67 dB** |
+| 0.80 | 4.53 dB | +6.46 dB |
+| 0.85 | 5.82 dB | +7.19 dB |
+| 0.90 | 7.86 dB | +8.17 dB |
+| 1.00 | 54.52 dB | +14.55 dB |
+
+---
+
+### 3. Two Hugging Face tokens were written into the source
+
+**What happened.** `diarization.py` carried one token in a comment on line 1
+and a second in the `Pipeline.from_pretrained` call.
+
+**Why it was wrong.** A token in a file is a credential anyone with the file
+can use. Copying the project, sharing a folder, or pushing to a remote leaks
+it, and nothing in the code makes that visible.
+
+**Fix.** The script now reads `HF_TOKEN` from the environment and stops with
+an explanatory message when it is unset. The exposed credentials were then
+revoked on 7 September 2026: one token was found in the account and revoked,
+and the second did not appear there, so it had already expired or been
+deleted.
+
+---
+
+### 4. Absolute `Desktop/` paths in every script
+
+**What happened.** All six scripts hardcoded paths like
+`/Users/guneytepeli/Desktop/Final Diarization/child`. The project had since
+moved to `~/Documents`, so nothing ran.
+
+**Fix.** Each script builds its paths from `Path(__file__).resolve()`. The
+project folder can now be moved or renamed without touching the source.
+
+---
+
+### 5. A 1.9 GB Windows virtual environment lived inside the project
+
+**What happened.** `diarization/.venv` was a virtualenv created on a Windows
+machine, under a different user account, for Python 3.11.
+
+**Why it was wrong.** It cannot run on macOS, it was 90 percent of the
+project's total size, and its presence suggested a working environment that
+did not exist.
+
+**Fix.** Moved to the trash. The project went from 2.2 GB to 360 MB. The
+packages it was meant to provide are all installed system-wide.
+
+---
+
+### 6. Audio went through noise reduction as int16
+
+**What happened.** `backgroundCleaning.py` and the noise stage of `3in1.py`
+read with `scipy.io.wavfile`, which returns int16, passed that straight to
+`noisereduce`, and wrote it back the same way.
+
+**Why it was wrong.** The library expects floating point. Working in integers
+also means every intermediate write quantises, and the resampling from 44.1 to
+16 kHz was happening in a separate step rather than on load.
+
+**Fix.** The rewritten chain loads through librosa at 16 kHz as float32 and stays
+in float until the single PCM_16 write at the end of each stage.
+
+---
+
+### 7. Training and inference audio were preprocessed differently
+
+**What happened.** The corpus went through the full VAD, noise reduction and
+loudness chain. The diarized test segments in `test/segments/` were raw
+`torchaudio` slices.
+
+**Why it was wrong.** A classifier trained on processed audio and tested on
+unprocessed audio is partly measuring the difference between the two
+pipelines. The mistake had not bitten yet only because the model was never
+trained.
+
+**Fix.** `build_dataset.py` writes `test/segments_prepped/` through the same
+noise reduction and loudness settings, and `test_model.py` prefers that folder
+when it exists.
+
+---
+
+### 8. The model output path and the model input path disagreed
+
+**What happened.** `interpreting.py` saved to
+`After Encoding/child_adult_classifier.pkl`. `test_model.py` loaded from
+`DiarizationYENİİİ/child_adult_classifier.pkl`, one directory up.
+
+**Why it was wrong.** Training would have succeeded and testing would have
+failed with a file-not-found error pointing at a path that never existed.
+
+**Fix.** Both derive the path from `Path(__file__)` and now agree. A missing
+model produces a message naming the command that creates it.
+
+---
+
+### 9. Scripts failed late and unclearly on missing data
+
+**What happened.** `interpreting.py` loaded WavLM, walked an empty dataset
+folder, and only then raised `ValueError("Hiç ses dosyası bulunamadı.")`.
+
+**Why it was wrong.** Roughly a minute of model loading before a failure that
+was knowable from a directory listing, and the message did not say what to do
+about it.
+
+**Fix.** File collection and a class-count check now run before the model
+loads. The script names the short class, the minimum it needs, and the two
+commands that fix it.
+
+---
+
+### 10. An output folder name ended in a space
+
+**What happened.** `loudnessNormalization.py` wrote to
+`.../Final Diarization/child3 ` with a trailing space.
+
+**Why it was wrong.** It creates a folder that looks identical to `child3` in
+most listings and breaks any path typed by hand.
+
+**Fix.** Renamed to `child3_final`, matching what `3in1.py` already used.
+
+---
+
+### 11. Embeddings were recomputed on every run
+
+**What happened.** `interpreting.py` ran WavLM over the whole dataset each
+time, even when only a classifier hyperparameter had changed.
+
+**Fix.** Embeddings are cached in `embeddings_cache.npz`, keyed on file path,
+modification time and size, so edited files are recomputed and untouched ones
+are not.
+
+---
+
+### 12. `LogisticRegression` was fitted without class weights
+
+**What happened.** The classifier used default settings while the intended
+dataset was 222 child clips against however many adult clips could be found.
+
+**Why it was wrong.** On an imbalanced set the model can score well by
+predicting the majority class, and accuracy hides it.
+
+**Fix.** `class_weight="balanced"`.
+
+---
+
+### 13. Unused imports and a mislabelled plot
+
+**What happened.** `loudnessNormalization.py` imported `Pedalboard`, `Gain`
+and `Limiter` but never used them, and `plot_waveforms.py` titled its second
+panel "Pedalboard ile Islenmis Ses" when the processing is a `np.tanh` soft
+clip.
+
+**Why it mattered.** The import implies a dependency the code does not have,
+and the title describes a signal path that was never taken. Both would have
+misled anyone reading the code to work out what was done.
+
+**Fix.** Import removed, title corrected, and the plot now points at the
+current chain's output.
+
+---
+
+### 14. Two chains sat side by side in the same folder
+
+**What happened.** After the chain was rewritten, the folder held both the old
+`3in1.py` and the new `pipeline_v2.py`, plus three standalone stage scripts
+that still named the old chain's deleted output folders.
+
+**Why it was wrong.** Nothing in the folder listing said which chain was
+current. Running the old one produced a corpus that looked finished and was
+damaged, with no warning.
+
+**Fix.** The old `3in1.py` was deleted and the rewritten chain took its name,
+so there is one chain in the folder and one obvious file to run. Its behaviour
+and its measurements are recorded in items 1 and 2 above, which is the reason
+the file itself was not worth keeping.
+
+The three stage scripts import that chain rather than holding their own copies
+of the settings, so a single stage can be redone without drifting from a full
+run. Because `3in1` starts with a digit it cannot be written as an `import`
+statement; they use `importlib.import_module("3in1")`.
+
+Verified by hashing all 222 outputs, then running the three stage scripts in
+sequence, then running the full chain: identical both times.
+
+---
+
+## Still open
+
+### 15. The train/test split leaks speakers
+
+**What happens.** `train_test_split(..., stratify=y)` splits at random. The
+222 corpus clips come from a small number of children, so clips of the same
+child land in both halves.
+
+**Why it is wrong.** The test score then partly measures whether the model
+recognises a voice it has already heard, not whether it can tell a child from
+an adult. It reads high and is not reproducible on a new speaker.
+
+**How to fix.** `interpreting.py` already switches to `GroupShuffleSplit` when
+a `speakers.csv` with `file,speaker` rows sits beside it, and prints a warning
+when it does not. What is missing is the file itself: the corpus filenames are
+transcripts and carry no speaker identity, so the mapping has to come from the
+recording session notes. Until it exists, treat any reported accuracy as an
+upper bound rather than a result.
+
+---
+
+### 16. Nobody has listened to the output
+
+**What happens.** Every check on the new corpus has been a measurement.
+Distortion is down from 23.55 dB to 5.49 dB and loudness sits at -23.27 LUFS
+with 0.74 dB spread, but no one has heard a single file.
+
+**Why it matters.** Measurements catch what they are designed to catch.
+Musical noise, clipped word onsets and VAD cutting off quiet sentence endings
+are all audible before they are measurable.
+
+**How to fix.** Spot-check ten clips from `child_v2_final/` against the same
+ten in `child/`, listening for onsets and endings in particular, before the
+corpus is used for anything.
+
+---
+
+### 17. The project is not under version control
+
+**What happens.** There is no git repository, so there is no history of what
+changed, no way to compare against a previous state, and no protection against
+overwriting work.
+
+**Why it matters.** Two of the mistakes above (the wrong stage order and the
+default `prop_decrease`) were only findable by re-measuring, because there was
+no record of what had been tried.
+
+**How to fix.**
+
+```bash
+cd "/Users/guneytepeli/Documents/Child Speech"
+git init
+printf '*.wav\n*.WAV\n.venv/\n.DS_Store\nembeddings_cache.npz\n' > .gitignore
+git add -A && git commit -m "Initial commit"
+```
+
+The audio stays out of the repository; 360 MB of wav files do not belong in
+git history. Track the scripts and the notes.

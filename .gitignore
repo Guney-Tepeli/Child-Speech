@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------
+# Audio. The corpus is voice recordings of children, which are
+# personal data and do not belong in a git repository. Keep them
+# in access-controlled storage and share them, when consent
+# covers it, outside of git.
+# ---------------------------------------------------------------
+*.wav
+*.WAV
+*.flac
+*.mp3
+*.m4a
+
+# Derived data
+embeddings_cache.npz
+*.pkl
+test_results.csv
+acoustic_profiles.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
