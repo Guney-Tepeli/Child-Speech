@@ -1,7 +1,8 @@
 # Structure
 
-Where everything is. Start here if you are new to the repository; the other
-three notes are [README.md](README.md) for what the project does,
+Where everything is. Start here if you are new to the repository. The other
+notes are [README.md](README.md) for what the project does and why,
+[Algorithms.md](Algorithms.md) for which methods are worth building on,
 [ToDo.md](ToDo.md) for what is left, and [Mistakes.md](Mistakes.md) for every
 problem found and how it was resolved.
 
@@ -28,6 +29,7 @@ folder name (`01_M_native` through `11_M_native`). That is where
 
 ```
 README.md                   what the project is, why it is built this way
+Algorithms.md               the reviewed methods, ranked for this task
 ToDo.md                     what is left
 Mistakes.md                 problems found, and their fixes
 Structure.md                this file

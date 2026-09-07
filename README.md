@@ -5,6 +5,13 @@ that listens to a recorded assessment session and tells a clinician where the
 disfluencies are and how severe they look, so that scoring a session does not
 mean listening through it by hand.
 
+The work is being done for a thesis. The intended contribution is a proposed
+method — comparing established approaches, then combining or extending them
+into something new — rather than a survey or a reimplementation. That decides
+the shape of everything below: baselines are mandatory, a single run is not a
+result, and every design choice needs a reason that survives being written
+down.
+
 What exists so far is the groundwork rather than the detector: an audio
 preprocessing chain that turns raw child speech recordings into a clean
 training corpus, and a speaker diarization step feeding a child/adult
@@ -15,8 +22,10 @@ Started before May 2025, last worked on 19 June 2025, picked back up
 7 September 2026.
 
 **Companion notes:** [Structure.md](Structure.md) is where everything is and
-how to run it. [ToDo.md](ToDo.md) is what is left. [Mistakes.md](Mistakes.md)
-is every problem found and how it was resolved.
+how to run it. [Algorithms.md](Algorithms.md) is what the reviewed methods are
+worth for this task and which ones the thesis should build on.
+[ToDo.md](ToDo.md) is what is left. [Mistakes.md](Mistakes.md) is every
+problem found and how it was resolved.
 
 ## What this is for
 
@@ -237,6 +246,10 @@ prolongations, blocks), secondary behaviours (facial grimaces, head and body
 movement) and tension severity 0-3. Video helps human raters on prolongations
 and multisyllable repetitions, which is worth knowing before assuming
 audio-only labels can be reproduced from audio-only models.
+
+[Algorithms.md](Algorithms.md) turns this into a ranking: which methods to
+build on, which to keep as baselines, and which to leave out of the detection
+path entirely.
 
 ## Environment
 
