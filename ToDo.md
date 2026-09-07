@@ -29,7 +29,10 @@ Four routes, not yet chosen:
 - **Existing recordings elsewhere.** Run `acoustic_age.py` over the folder
   first to confirm the speakers really are adults.
 
-Once the folder has audio:
+Once the folder has audio, add a `file,speaker` row for every adult clip to
+`After Encoding/speakers.csv` before training. The file currently covers the
+child class only, and `interpreting.py` gives any clip missing from it a group
+of its own, which puts the same adult in both halves of the split. Then:
 
 ```bash
 cd "DiarizationYENİİİ/After Encoding"
@@ -38,20 +41,7 @@ python3 build_dataset.py && python3 interpreting.py && python3 test/test_model.p
 
 ## Should do before trusting any score
 
-### 2. Write speakers.csv
-
-Mistakes.md item 15.
-
-`interpreting.py` splits randomly unless a `speakers.csv` sits next to it with
-`file,speaker` rows. Without it, clips of the same child land in both the
-training and test halves, and the reported accuracy measures voice recognition
-rather than age classification. The script prints a warning when this happens,
-but the warning does not fix the number.
-
-The 222 corpus filenames are transcripts, so they carry no speaker identity.
-The mapping has to come from the recording session notes.
-
-### 3. Listen to a sample of child_v2_final
+### 2. Listen to a sample of child_v2_final
 
 Mistakes.md item 16.
 
@@ -61,12 +51,7 @@ output. Spot-check ten clips before the corpus is used for anything.
 
 ## Worth doing, not urgent
 
-### 4. Put the project under version control
-
-Mistakes.md item 17 has the commands. Without it there is no record of what
-was tried, which is how the two audio bugs stayed hidden for months.
-
-### 5. Consider a stronger classifier head
+### 3. Consider a stronger classifier head
 
 `interpreting.py` mean-pools WavLM across time and fits logistic regression.
 That throws away the temporal structure. If accuracy is short once real adult
@@ -75,6 +60,19 @@ data arrives, attention pooling or a small MLP head is the next thing to try.
 ---
 
 ## Done
+
+- **Write speakers.csv.** 7 September 2026. Mistakes.md item 15. The mapping
+  was expected to come from recording session notes; no notes exist. The clips
+  turned out to be cuts from
+  `~/Desktop/Child Speech/english_children-2/english_free_speech/files_in_one_part`,
+  which stores one folder per speaker with the identity in the folder name, so
+  each clip was located inside those recordings by cross-correlation and took
+  that speaker. 221 of 222 matched at 0.96 or above; the one weak row is noted
+  in Mistakes.md. `speakers.csv` and `speakers_evidence.csv` are checked in.
+
+- **Put the project under version control.** 7 September 2026. Mistakes.md
+  item 17. The repository is `~/Documents/GitHub/Child-Speech`; audio is
+  excluded by `.gitignore` and lives in the dated Desktop backup.
 
 - **Retire the superseded scripts.** 7 September 2026. The old `3in1.py` was
   deleted and the rewritten chain took its name, so there is only one chain in

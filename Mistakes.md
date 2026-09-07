@@ -236,26 +236,69 @@ sequence, then running the full chain: identical both times.
 
 ---
 
-## Still open
+### 15. The train/test split leaked speakers
 
-### 15. The train/test split leaks speakers
+**What happened.** `train_test_split(..., stratify=y)` splits at random. The
+222 corpus clips come from eleven children, so clips of the same child landed
+in both halves.
 
-**What happens.** `train_test_split(..., stratify=y)` splits at random. The
-222 corpus clips come from a small number of children, so clips of the same
-child land in both halves.
+**Why it was wrong.** The test score then partly measured whether the model
+recognised a voice it had already heard, not whether it could tell a child
+from an adult. It reads high and does not reproduce on a new speaker.
 
-**Why it is wrong.** The test score then partly measures whether the model
-recognises a voice it has already heard, not whether it can tell a child from
-an adult. It reads high and is not reproducible on a new speaker.
+**Fix.** `interpreting.py` switches to `GroupShuffleSplit` when a
+`speakers.csv` with `file,speaker` rows sits beside it. That file now exists.
 
-**How to fix.** `interpreting.py` already switches to `GroupShuffleSplit` when
-a `speakers.csv` with `file,speaker` rows sits beside it, and prints a warning
-when it does not. What is missing is the file itself: the corpus filenames are
-transcripts and carry no speaker identity, so the mapping has to come from the
-recording session notes. Until it exists, treat any reported accuracy as an
-upper bound rather than a result.
+The mapping was assumed to need the recording session notes, because the
+corpus filenames are transcripts and carry no speaker identity. No such notes
+exist. The identities were recovered from the audio instead: the clips were
+cut from
+`~/Desktop/Child Speech/english_children-2/english_free_speech/files_in_one_part`,
+which holds one folder per speaker, and the folder name is the identity
+(`01_M_native` through `11_M_native`). Each clip was located inside those
+recordings by normalised cross-correlation, and took the speaker of whichever
+recording contained it.
+
+Verified on all 222 clips: 221 matched at a correlation peak of 0.96 or above,
+median 0.997, with a median margin of 0.68 to the second-best speaker. One
+clip, `the girl wakes up in the morning.wav`, peaked at only 0.584 against
+0.480 for the runner-up; it was assigned `08_F_nonNative`, which came top on
+two different window lengths, but that one row is a judgement call rather than
+a match. Per-clip scores, margins and offsets are in `speakers_evidence.csv`
+next to `speakers.csv`.
+
+Clips per speaker: 43, 32, 32, 26, 18, 18, 17, 11, 9, 8, 8.
+
+Two things still constrain the score. `GroupShuffleSplit` at `test_size=0.2`
+puts two or three of the eleven speakers in the test half, so the number
+depends heavily on which ones; `GroupKFold` or `LeaveOneGroupOut` would give a
+more stable figure. And `speakers.csv` covers the child class only — once
+adult recordings arrive they need rows too, otherwise each adult clip becomes
+its own group and the leak returns on that side.
 
 ---
+
+### 17. The project was not under version control
+
+**What happened.** There was no git repository, so no history of what changed,
+no way to compare against a previous state, and no protection against
+overwriting work.
+
+**Why it mattered.** Two of the mistakes above (the wrong stage order and the
+default `prop_decrease`) were only findable by re-measuring, because there was
+no record of what had been tried.
+
+**Fix.** The project is a git repository at
+`~/Documents/GitHub/Child-Speech`. The audio stays out of it: `.gitignore`
+excludes every audio extension, because the corpus is voice recordings of
+children and is personal data. The scripts and these notes are tracked.
+
+A full copy taken before the repository existed, audio included, is kept at
+`~/Desktop/Child-Speech-yedek-2026-09-07`.
+
+---
+
+## Still open
 
 ### 16. Nobody has listened to the output
 
@@ -272,25 +315,3 @@ ten in `child/`, listening for onsets and endings in particular, before the
 corpus is used for anything.
 
 ---
-
-### 17. The project is not under version control
-
-**What happens.** There is no git repository, so there is no history of what
-changed, no way to compare against a previous state, and no protection against
-overwriting work.
-
-**Why it matters.** Two of the mistakes above (the wrong stage order and the
-default `prop_decrease`) were only findable by re-measuring, because there was
-no record of what had been tried.
-
-**How to fix.**
-
-```bash
-cd "/Users/guneytepeli/Documents/Child Speech"
-git init
-printf '*.wav\n*.WAV\n.venv/\n.DS_Store\nembeddings_cache.npz\n' > .gitignore
-git add -A && git commit -m "Initial commit"
-```
-
-The audio stays out of the repository; 360 MB of wav files do not belong in
-git history. Track the scripts and the notes.
