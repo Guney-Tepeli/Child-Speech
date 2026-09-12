@@ -23,7 +23,8 @@ split and the noise reduction all improve the pipeline; none of them produces
 a stuttering label.
 
 `Excel Tabloları/Dataset - Algorithms.xlsx` lists four stutter-labelled
-corpora, none of them downloaded yet:
+corpora. SEP-28k was downloaded on 11 September 2026; the other three still
+need an access request:
 
 | Corpus | What is in it | Access |
 | --- | --- | --- |
@@ -36,6 +37,20 @@ SEP-28k is what makes the results comparable to published work, and comparable
 numbers are what a method proposal is judged on. The child corpora are what
 make the claim about children rather than about adults. The thesis probably
 needs both: pre-train or benchmark on SEP-28k, evaluate on child data.
+
+What SEP-28k actually yielded: 20896 of the 28177 labelled clips, because 127
+of the 385 episodes are no longer downloadable. Three whole podcasts are gone
+with them. The clips are under `corpora/sep28k/clips/`, out of git, and the
+loss is Mistakes.md item 19. The three child corpora are the ones that still
+need applying for, and the applications take long enough that they should be
+sent before any more model work.
+
+The Turkish search behind item 7 was run on 11 September 2026 and found no
+downloadable Turkish child speech corpus. The two closest candidates are now
+rows in the workbook: PhonBank's Turkish Istanbul corpus (2-8 years,
+phonological development, audio presence unverified) and the TÜ_DE-cL2 corpus
+in Hamburg (eight Turkish-German bilingual children, 3-6.5 years, video,
+access by request). Turkish stuttering data: none found, open or otherwise.
 
 Fill the empty `Label granularity`, `Hours` and `Access terms` columns in the
 workbook while doing this. Those three facts decide which corpus is usable and
@@ -91,6 +106,18 @@ under identical conditions. Two floors, per [Algorithms.md](Algorithms.md):
 
 Both on the same data, the same split and the same metric as everything that
 comes after.
+
+The second floor now exists for stuttering, on SEP-28k rather than on the
+child corpus: `src/train_baseline.py` fits one logistic regression per event
+type on frozen WavLM features and reports per-class F1. Test macro F1 is
+0.463, best on layer 10, with blocks at 0.28 and interjections at 0.72; the
+run is in `reports/baseline_wavlm_sep28k.json` and the design is described in
+Structure.md. What is still missing here is the first floor, the MFCC and
+classical ML baseline, on the same split.
+
+The split needed one change, recorded as Mistakes.md item 20: SEP-28k-E puts
+only podcast hosts in train, and after the dead episodes that left three
+speakers.
 
 ### 5. Frame-level output instead of mean pooling
 
@@ -181,6 +208,14 @@ found before the synthesis step has anything to run on.
    Validate by mixing its output with real SEP-28k examples and asking
    listeners — ideally a speech therapist — to tell them apart. That single
    experiment is what makes the simulator defensible.
+
+   The tool is written: `src/disfluency_generator.py`, three functions, each
+   returning the event's position in the output timeline.
+   `src/test_generator.py` runs all three over one clip. Nothing is validated
+   yet. One person listening to one clip of their own voice on 8 September
+   2026 said it sounded like stuttering, which says the code works and says
+   nothing about whether the output is defensible. The listening experiment
+   above is still the whole of this step.
 
 2. **Close the artefact trap.** The danger is that the model learns the splice
    rather than the disfluency. The control is to apply the same cut-and-paste

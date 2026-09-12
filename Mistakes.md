@@ -1,10 +1,11 @@
 # Mistakes
 
 Every problem found while picking this project back up on 7 September 2026,
-with what it cost and how it was resolved. Kept as a record so the same
-things are not repeated on the next pass.
+and while building the stuttering line on 11-12 September, with what each cost
+and how it was resolved. Kept as a record so the same things are not repeated
+on the next pass.
 
-Seventeen entries: fourteen fixed, three still open.
+Twenty-one entries: nineteen fixed, two still open.
 
 ---
 
@@ -316,7 +317,74 @@ summarised there, and getting stutter-labelled audio is ToDo.md item 1.
 
 ---
 
+### 20. The official SEP-28k-E split left three speakers in train
+
+**What happened.** SEP-28k-E ships a speaker-exclusive train/dev/test split,
+which is the right property and the reason to use it. Its design puts the
+podcast hosts in train and the guests in dev and test. Three of the eight
+podcasts could not be downloaded, and the hosts went with them; one person
+hosts two of the remaining shows. Train ended up with three speakers against
+136 in dev and 143 in test.
+
+**Why it was wrong.** A classifier fitted on three voices can reach a good
+training score by recognising those three voices. Nothing in the metric would
+show it, because the test speakers are different people, so the failure would
+appear as an unexplained low test score rather than as a diagnosis.
+
+**Fix.** `src/train_baseline.py` keeps the official test set untouched, so the
+numbers still sit next to published SEP-28k-E results, and splits the official
+dev speakers in half: one half stays dev, the other joins train. Train is now
+71 speakers, dev 68, test 142, and no speaker appears in two splits. What is
+given up is the host/guest separation of the official split, which is worth
+saying in the thesis: a guest in test can share an episode, and therefore a
+room and a microphone, with a host in train.
+
+---
+
+### 21. A background command reported success while the script had failed
+
+**What happened.** Feature extraction was run as
+`python ... > log 2>&1; tail -3 log`. The shell reported the exit status of
+`tail`, so a crashed Python run came back as exit code 0 and was announced as
+finished.
+
+**Why it was wrong.** The run had stopped at clip 2336 of 20896 on a clip
+shorter than three seconds. The claim that it had completed was wrong and was
+only caught by reading the log.
+
+**Fix.** The command now captures the Python exit status before the `tail` and
+exits with it. Nine SEP-28k clips are labelled shorter than three seconds
+(2.54-2.9 s) and are processed one at a time at their true length rather than
+padded to three seconds, since padding would insert exactly the silence a
+block is made of.
+
+---
+
 ## Still open
+
+### 19. A third of SEP-28k could not be downloaded
+
+**What happens.** SEP-28k ships podcast URLs rather than audio. 127 of the 385
+episodes no longer resolve: 85 on feedproxy.google.com and 5 on
+istuttersowhat.com return 404, 35 on feeds.soundcloud.com drop the connection,
+and 2 on traffic.libsyn.com fail intermittently. That leaves 20896 of the
+28177 labelled clips, 19519 of them once the clips annotated as poor audio,
+music, no speech or difficult to understand are removed.
+
+**Why it matters.** Three whole podcasts are gone — StutteringIsCool,
+StrongVoices and IStutterSoWhat — so this is not a random 74% sample of
+SEP-28k. Published SEP-28k numbers were measured on the full set and are
+therefore not directly comparable with anything measured here. It also caused
+item 20.
+
+**How to fix.** There is no fix that restores the original audio. The honest
+options are to state the loss and the episode list wherever a number is
+reported, and to check whether a mirror is usable: Kaggle carries a copy of
+the clips (`ikrbasak/sep-28k`), uploaded by a third party, whose provenance
+and redistribution rights were not verified. `corpora/sep28k/failed_episodes.csv`
+lists every lost episode with its URL and error.
+
+---
 
 ### 16. Nobody has listened to the output
 

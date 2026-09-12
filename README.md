@@ -12,11 +12,16 @@ the shape of everything below: baselines are mandatory, a single run is not a
 result, and every design choice needs a reason that survives being written
 down.
 
-What exists so far is the groundwork rather than the detector: an audio
+Most of what exists is groundwork rather than the detector: an audio
 preprocessing chain that turns raw child speech recordings into a clean
 training corpus, and a speaker diarization step feeding a child/adult
 classifier, which is what separates the child's turns from the examiner's
 before anything is measured.
+
+The first work on the detector itself was done on 11-12 September 2026 and
+lives in `src/`: a synthetic disfluency generator, and a baseline trained on
+SEP-28k. Both are on adult English speech, because no stutter-labelled child
+speech has been obtained yet and none of it is Turkish.
 
 Started before May 2025, last worked on 19 June 2025, picked back up
 7 September 2026.
@@ -64,7 +69,9 @@ Phase 3.
 | Child training class | 222 clips, speaker labels in `speakers.csv` |
 | Adult training class | **Missing. Nothing in this project supplies it** |
 | Child/adult classifier | Not trained. Blocked on the adult class |
-| Stuttering detector | Not started. No stutter-labelled audio in the project |
+| Stutter-labelled audio | SEP-28k, 20896 clips of the 28177 labelled. Adults |
+| Synthetic disfluencies | Generator written. Not validated by listeners |
+| Stuttering detector | First baseline on SEP-28k: test macro F1 0.463 |
 
 ## How the pieces work
 
@@ -90,6 +97,17 @@ segments and writes per-file probabilities to `test_results.csv`.
 **Triage.** `acoustic_age.py` profiles a folder on F0 and LPC formant
 dispersion against the child corpus. Dispersion tracks vocal tract length, so
 it separates children from adults where F0 alone cannot.
+
+**Stuttering.** `src/` is the first work on the target task itself, and it
+runs on adult English speech because that is where labels exist.
+`disfluency_generator.py` injects repetitions, prolongations and blocks into
+fluent speech as signal operations. `download_sep28k.py`,
+`extract_wavlm_features.py` and `train_baseline.py` fetch SEP-28k, pool frozen
+WavLM layers per clip and fit one logistic regression per event type. The
+baseline finds interjections (F1 0.72) and word repetitions (0.59) and misses
+blocks (0.28), which is expected: a block is mostly silence, and fluent speech
+pauses too. Structure.md describes the line, including what the dead podcast
+URLs cost.
 
 ## What was done on 7 September 2026
 
