@@ -71,7 +71,62 @@ DiarizationYENİİİ/          speaker work
     test/test_model.py      runs the trained model over the test segments
     test/segments/          (not in git) 12 diarized segments from FINAL.wav
     test/segments_prepped/  (not in git) same, preprocessed to match training
+
+src/                        the stuttering work
+  disfluency_generator.py   inject_repetition, inject_prolongation,
+                            inject_block: fluent speech in, stuttered out
+  test_generator.py         runs the three over one clip, to listen to
+  download_sep28k.py        SEP-28k, one episode at a time, clips kept only
+  extract_wavlm_features.py WavLM layers 0-12, mean and std per clip
+  train_baseline.py         one linear classifier per event type, per-class F1
+  data/                     put input clips for test_generator.py here
+                            (not in git, except the README)
+
+corpora/                    (not in git) downloaded corpora, licensed
+  sep28k/clips/             20896 clips of 3 s, 16 kHz
+  sep28k/features/          WavLM features, float16 [clips, 13, 1536]
+  sep28k/ml-stuttering-events-dataset/   Apple's labels and scripts
+  sep28k/sep28k-extended/   SEP-28k-E speaker labels and splits
+
+reports/
+  baseline_wavlm_sep28k.json  the baseline's split sizes, per-layer dev
+                              scores and per-class test F1
 ```
+
+## The stuttering line
+
+`src/` is the only part of the repository that works on stuttering rather than
+on the child corpus. It has two halves that meet later rather than now.
+
+The generator turns fluent speech into stuttered speech by signal operations:
+a segment cut and re-spliced with pauses is a repetition, a phase-vocoder
+stretch that holds pitch is a prolongation, silence followed by a louder and
+faster onset is a block. Every function returns the event's position in the
+output timeline, because inserting one event moves every later one. This is
+roadmap step 1 of ToDo.md item 7.
+
+The SEP-28k line is what gives the project real stuttering labels. Apple's
+scripts download 32 GB of episode audio before cutting clips;
+`download_sep28k.py` fetches one episode, cuts its clips and deletes it, so
+only the 2.6 GB of clips ever exist. Of the 385 episodes, 127 are gone: their
+podcast URLs return 404 or drop the connection, which costs three of the eight
+podcasts and leaves 20896 of the 28177 labelled clips. Published SEP-28k
+numbers are therefore not directly comparable with anything measured here.
+
+The baseline freezes WavLM and fits one logistic regression per event type on
+mean-and-std-pooled features. Layer 10 wins on dev, not a middle layer - the
+middle-layer finding in the literature is for wav2vec 2.0. Test macro F1 is
+0.463: interjections 0.72 and word repetitions 0.59 are found reliably, blocks
+0.28 are not, which is expected, since a block is mostly silence and fluent
+speech pauses too. Recall is well above precision throughout because the
+classes are rare and the classifier is class-weighted; tuning the decision
+threshold per class on dev is the obvious next step.
+
+The split is the SEP-28k-E speaker split with one change. The official split
+puts only podcast hosts in train, and after the dead episodes that left three
+speakers, few enough for a model to learn three voices instead of stuttering.
+Half the dev guests were moved into train, which raises it to 71 speakers. The
+test set is the official one, untouched, and no speaker appears in two splits.
 
 ## The review workbooks
 

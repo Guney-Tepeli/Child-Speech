@@ -1,0 +1,101 @@
+{
+  "features": "corpora/sep28k/features/wavlm-base-plus_meanstd.npy",
+  "split": "official test, official dev halved into dev and train",
+  "seed": 42,
+  "dev_macro_f1_by_layer": {
+    "0": 0.37492823796509817,
+    "1": 0.381885386298676,
+    "2": 0.4160466746390753,
+    "3": 0.4202263699256745,
+    "4": 0.4301648629620026,
+    "5": 0.44148304325622656,
+    "6": 0.4507727418292703,
+    "7": 0.4952103203326243,
+    "8": 0.48840418364207727,
+    "9": 0.5042336148180571,
+    "10": 0.5100741218838768,
+    "11": 0.5008764561049324,
+    "12": 0.4735399882431106
+  },
+  "best_layer": 10,
+  "clips": {
+    "train": 13802,
+    "dev": 1750,
+    "test": 3967
+  },
+  "speakers": {
+    "train": 71,
+    "dev": 68,
+    "test": 142
+  },
+  "dev": {
+    "macro_f1": 0.5100741218838768,
+    "per_class": {
+      "Block": {
+        "precision": 0.252,
+        "recall": 0.588,
+        "f1": 0.353,
+        "support": 238
+      },
+      "Prolongation": {
+        "precision": 0.322,
+        "recall": 0.549,
+        "f1": 0.406,
+        "support": 173
+      },
+      "SoundRep": {
+        "precision": 0.35,
+        "recall": 0.597,
+        "f1": 0.441,
+        "support": 154
+      },
+      "WordRep": {
+        "precision": 0.503,
+        "recall": 0.727,
+        "f1": 0.595,
+        "support": 220
+      },
+      "Interjection": {
+        "precision": 0.706,
+        "recall": 0.813,
+        "f1": 0.756,
+        "support": 428
+      }
+    }
+  },
+  "test": {
+    "macro_f1": 0.4627734420585271,
+    "per_class": {
+      "Block": {
+        "precision": 0.198,
+        "recall": 0.469,
+        "f1": 0.278,
+        "support": 452
+      },
+      "Prolongation": {
+        "precision": 0.293,
+        "recall": 0.486,
+        "f1": 0.365,
+        "support": 348
+      },
+      "SoundRep": {
+        "precision": 0.27,
+        "recall": 0.54,
+        "f1": 0.36,
+        "support": 302
+      },
+      "WordRep": {
+        "precision": 0.506,
+        "recall": 0.697,
+        "f1": 0.586,
+        "support": 551
+      },
+      "Interjection": {
+        "precision": 0.679,
+        "recall": 0.777,
+        "f1": 0.724,
+        "support": 927
+      }
+    }
+  }
+}

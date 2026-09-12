@@ -26,3 +26,7 @@ venv/
 .idea/
 .vscode/
 .DS_Store
+
+# Downloaded corpora. Licensed, not redistributable, and their label
+# files are csv, which the audio rules above do not cover.
+corpora/
