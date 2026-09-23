@@ -63,22 +63,37 @@ def _snap_to_zero_crossing(y, i, sr=SR, radius_ms=5):
     return int(lo + crossings[np.argmin(np.abs(crossings + lo - i))])
 
 
-def _crossfade_concat(pieces, sr=SR, fade_ms=CROSSFADE_MS):
-    """Join pieces with an equal-power crossfade, so no splice clicks."""
+def _concat_with_offsets(pieces, sr=SR, fade_ms=CROSSFADE_MS):
+    """Crossfade-join pieces, and say where each one landed in the result.
+
+    Every join overlaps the two pieces by n samples, so a piece starts at
+    len(out) - n rather than at len(out). The offsets are returned instead of
+    recomputed by the callers, because n is not the nominal fade length: it is
+    capped by the length of whichever side is shorter.
+
+    Offsets line up one to one with pieces, empty ones included.
+    """
     fade = _samples(fade_ms, sr)
-    pieces = [np.asarray(p, dtype=np.float32) for p in pieces if len(p) > 0]
+    pieces = [np.asarray(p, dtype=np.float32) for p in pieces]
     if not pieces:
-        return np.zeros(0, dtype=np.float32)
-    out = pieces[0]
+        return np.zeros(0, dtype=np.float32), []
+    out, offsets = pieces[0], [0]
     for piece in pieces[1:]:
         n = min(fade, len(out), len(piece))
         if n == 0:
+            offsets.append(len(out))
             out = np.concatenate([out, piece])
             continue
+        offsets.append(len(out) - n)
         t = np.linspace(0, 1, n, dtype=np.float32)
         joint = out[-n:] * np.cos(t * np.pi / 2) + piece[:n] * np.sin(t * np.pi / 2)
         out = np.concatenate([out[:-n], joint, piece[n:]])
-    return out
+    return out, offsets
+
+
+def _crossfade_concat(pieces, sr=SR, fade_ms=CROSSFADE_MS):
+    """Join pieces with an equal-power crossfade, so no splice clicks."""
+    return _concat_with_offsets(pieces, sr, fade_ms)[0]
 
 
 def inject_repetition(y, start, end, repeat_count=3, pause_ms=80, sr=SR):
@@ -108,11 +123,12 @@ def inject_repetition(y, start, end, repeat_count=3, pause_ms=80, sr=SR):
             pieces.append(pause)
     inserted = _crossfade_concat(pieces, sr)
 
-    out = _crossfade_concat([y[:i], inserted, y[j:]], sr)
+    out, offsets = _concat_with_offsets([y[:i], inserted, y[j:]], sr)
+    at = offsets[1]  # not i: the join into y[:i] overlaps the two
     event = Event(
         type="repetition",
-        start=round(i / sr, 3),
-        end=round((i + len(inserted)) / sr, 3),
+        start=round(at / sr, 3),
+        end=round((at + len(inserted)) / sr, 3),
         params={"repeat_count": repeat_count, "pause_ms": pause_ms,
                 "segment_ms": round(1000 * len(segment) / sr, 1)},
     )
@@ -143,11 +159,12 @@ def inject_prolongation(y, start, end, stretch_factor=2.5, sr=SR):
         np.ascontiguousarray(y[i:j]), rate=1.0 / stretch_factor
     ).astype(np.float32)
 
-    out = _crossfade_concat([y[:i], stretched, y[j:]], sr)
+    out, offsets = _concat_with_offsets([y[:i], stretched, y[j:]], sr)
+    at = offsets[1]
     event = Event(
         type="prolongation",
-        start=round(i / sr, 3),
-        end=round((i + len(stretched)) / sr, 3),
+        start=round(at / sr, 3),
+        end=round((at + len(stretched)) / sr, 3),
         params={"stretch_factor": round(stretch_factor, 2),
                 "source_ms": round(1000 * (j - i) / sr, 1)},
     )
@@ -180,12 +197,15 @@ def inject_block(y, insert_point, silence_ms=400, release_gain=1.5,
     attack = np.minimum(1.0, np.linspace(0, 3, release_len, dtype=np.float32))
     release = y[i:i + release_len] * release_gain * attack
 
-    out = _crossfade_concat([y[:i], silence, release, y[i + release_len:]], sr)
+    out, offsets = _concat_with_offsets(
+        [y[:i], silence, release, y[i + release_len:]], sr)
     out = np.clip(out, -1.0, 1.0)  # the gain can push peaks past full scale
+    # Two joins sit before the end of the release, so the event is shorter
+    # than silence_ms + release_ms by both of their overlaps.
     event = Event(
         type="block",
-        start=round(i / sr, 3),
-        end=round((i + len(silence) + release_len) / sr, 3),
+        start=round(offsets[1] / sr, 3),
+        end=round((offsets[2] + len(release)) / sr, 3),
         params={"silence_ms": silence_ms, "release_gain": release_gain,
                 "release_ms": release_ms},
     )

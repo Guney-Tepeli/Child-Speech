@@ -22,11 +22,18 @@ NUM_SPEAKERS = 2
 #   export HF_TOKEN="hf_..."
 HF_TOKEN = os.environ.get("HF_TOKEN")
 
-if not HF_TOKEN:
+# Every checkpoint this pipeline needs is already in the local Hugging Face
+# cache, so HF_HUB_OFFLINE=1 runs it with no token and no network. Demanding a
+# token in that case contradicts the offline command in Structure.md.
+OFFLINE = os.environ.get("HF_HUB_OFFLINE", "0") not in ("", "0")
+
+if not HF_TOKEN and not OFFLINE:
     raise SystemExit(
         "HF_TOKEN is not set. Create a token at "
         "https://huggingface.co/settings/tokens and export it:\n"
-        '    export HF_TOKEN="hf_..."'
+        '    export HF_TOKEN="hf_..."\n'
+        "Or run from the local model cache, with no token:\n"
+        "    HF_HUB_OFFLINE=1 python3 diarization.py"
     )
 
 

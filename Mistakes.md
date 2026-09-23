@@ -5,7 +5,8 @@ and while building the stuttering line on 11-12 September, with what each cost
 and how it was resolved. Kept as a record so the same things are not repeated
 on the next pass.
 
-Twenty-one entries: nineteen fixed, two still open.
+Twenty-six entries: twenty-one fixed, five still open. Entries 22 to 26 come
+from a read-through of the whole repository on 23 September 2026.
 
 ---
 
@@ -360,6 +361,64 @@ block is made of.
 
 ---
 
+### 22. Injected event labels were offset by the crossfade
+
+**What happened.** Every splice in `src/disfluency_generator.py` is joined
+with an 8 ms equal-power crossfade, which overlaps the two pieces rather than
+appending one to the other. The `Event` bounds were written from the cut
+index `i` and the inserted length, as if no overlap happened.
+
+**Why it was wrong.** The generator's product is not the audio, it is the
+audio plus a label saying where the disfluency is. The module docstring makes
+exactly that claim, because a label written against the input timeline would
+be wrong for every event after the first one. The overlap made the labels
+wrong in the same way, only by less: each join shifts the material left by one
+overlap, so a repetition or prolongation was 8 ms late at both ends and a
+block, which has two joins before its release ends, was 8 ms late at the start
+and 16 ms long at the end.
+
+**What it cost.** Nothing measured yet: no training run has used these labels.
+It would have cost a systematic bias in whatever was trained on them, of a
+size comparable to a WavLM frame, which is 20 ms.
+
+**Fix.** `_concat_with_offsets` now returns where each piece landed, and the
+three `inject_*` functions take their bounds from those offsets instead of
+recomputing them. The offset is not always the nominal 8 ms: the overlap is
+capped by the shorter side, which is why it is returned rather than assumed.
+`_crossfade_concat` stays as a wrapper, so the callers that only want the
+audio are unchanged.
+
+Verified by comparing each `Event` with the region of the output that is not a
+bitwise copy of the input, over six cases: three event types, a four-repeat
+repetition, an insert point at 0.0 s, and a block whose release is longer than
+its silence. Worst error was 16.0 ms before and 0.1 ms after, the latter being
+the rounding of the label to three decimals. A block inserted where the input
+is already silent cannot be measured this way, since a crossfade into
+inserted silence changes nothing, so that case is exercised in a voiced
+context instead.
+
+---
+
+### 23. `diarization.py` demanded a token it did not need
+
+**What happened.** The script exits with `SystemExit` when `HF_TOKEN` is
+unset, before anything else runs. Structure.md documents the opposite:
+`HF_HUB_OFFLINE=1 python3 diarization.py`, with no token, on the grounds that
+every pyannote checkpoint is already in the local Hugging Face cache.
+
+**Why it was wrong.** The documented offline command could not run. Worse, the
+obvious way around it is to export a token to satisfy a check that the run
+does not need, which is how tokens end up in shell history and in source
+files. That is mistake 3 in this file.
+
+**Fix.** The guard now reads `HF_HUB_OFFLINE` and only demands a token when
+the run may touch the network. The message names both routes. Checked against
+four environments: no token online exits with the message, no token with
+`HF_HUB_OFFLINE=1` passes, `HF_HUB_OFFLINE=0` is treated as online, and a
+token alone passes.
+
+---
+
 ## Still open
 
 ### 19. A third of SEP-28k could not be downloaded
@@ -401,5 +460,72 @@ ten in `child/`, listening for onsets and endings in particular, before the
 corpus is used for anything. ToDo.md item 2 names ten chosen to cover the
 three failure modes: heavy VAD silencing, high spectral distortion, and clips
 short enough that a trimmed onset takes a whole word.
+
+---
+
+### 24. `build_dataset.py` copies the preprocessing instead of importing it
+
+**What happens.** `DiarizationYENİİİ/After Encoding/build_dataset.py` carries
+its own `PROP_DECREASE`, `TARGET_SR` and `TARGET_LUFS`, and its own copy of
+the noise reduction and loudness code, rather than importing `Final
+Diarization/3in1.py` the way the three stage scripts do.
+
+**Why it matters.** It is mistake 7 waiting to happen again. Training audio
+comes from the chain in `3in1.py`; inference audio comes from this copy. A
+change to one and not the other makes the two sets of audio differ with
+nothing failing and no message printed. The copy is deliberate in one respect
+and that part is correct: the VAD stage is skipped here because diarization
+output is already speech-only.
+
+**How to fix.** `3in1.py` exposes file-to-file functions
+(`reduce_noise_file(input_path, output_path)`), so this caller cannot reuse
+them: it needs the array in memory between the two stages in order to skip the
+VAD. The fix is to split the array work out of the file work in `3in1.py`,
+leave the file functions as wrappers, and import the array functions here.
+That touches the three stage scripts and the corpus chain, so the output of
+`3in1.py` over all 222 clips has to be shown byte for byte identical
+afterwards, as was done for mistake 14.
+
+---
+
+### 25. `test_model.py` falls back to unprocessed audio without saying so
+
+**What happens.** The script points at `test/segments_prepped/` and, if that
+folder does not exist, silently uses `test/segments/` instead.
+
+**Why it matters.** `segments_prepped` is the output of `build_dataset.py` and
+exists precisely because training and inference audio have to be preprocessed
+the same way; that is mistake 7 in this file. The fallback quietly undoes the
+fix, and the results still print and still save to `test_results.csv`, so
+nothing in the output says which audio was used.
+
+**How to fix.** Print a warning naming the folder in use and why the other one
+is missing, or refuse to run and name `build_dataset.py` as the fix. Either
+way, record the folder in `test_results.csv` so a saved result says what it
+was measured on.
+
+---
+
+### 26. `acoustic_age.py` does not write the file the notes say it writes
+
+**What happens.** Structure.md lists `acoustic_profiles.json` as the output of
+`acoustic_age.py`, and `.gitignore` excludes it, but the script only prints a
+table. `profile()` builds and returns the dict, and `main()` discards it.
+`json` is imported and never used.
+
+**Why it matters.** The profiling numbers are the evidence for the claim that
+this project contains no adult speech, which is what blocks the child/adult
+classifier. They currently live only in a terminal scrollback and in prose
+tables in README.md and `dataset/adult/README.md`, typed by hand. Re-running
+the tool costs minutes of LPC analysis, so nothing gets rechecked.
+
+Separately, `profile()` assumes at least one file yielded formants. A folder
+where every file is too short or unvoiced leaves `F` empty, and `med[0]` then
+raises `IndexError` instead of reporting that nothing could be measured.
+
+**How to fix.** Either collect the returned dicts and write
+`acoustic_profiles.json`, which is three lines and makes the imported `json`
+used, or drop the file from Structure.md and `.gitignore`. Add the empty-input
+guard either way.
 
 ---
