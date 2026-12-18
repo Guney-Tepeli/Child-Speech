@@ -37,7 +37,10 @@ There is no `LICENSE` file, so legally nobody may reuse the code. Pick one
 "Add file → Create new file → LICENSE" template. Say in README.md that the
 licence covers the code only, not any corpus or recording.
 
-## 3. Rename the folders
+## 3. Rename the folders — done 18 December 2026
+
+Done with `git mv`; every note and script now uses the new names. The table
+below is kept as a record of the old names.
 
 The folder names are working names and read badly to a visitor. Suggested:
 

@@ -210,7 +210,7 @@ stimuli. The only adult-looking material is the twelve `FINAL.wav` segments,
 about 12 seconds in total, which is far too little to train a class against
 222 child clips.
 
-`After Encoding/dataset/adult/README.md` lists what needs to be recorded.
+`child_adult/dataset/adult/README.md` lists what needs to be recorded.
 [ToDo.md](ToDo.md) lists the four routes out.
 
 ## How the train/test split is kept honest
@@ -236,7 +236,7 @@ each becomes its own group and the leak returns on that side.
 
 ## What the literature review says
 
-Three workbooks in `Excel Tabloları/` hold the review that was done before any
+Three workbooks in `literature/` hold the review that was done before any
 code: 79 algorithm records pulled from the papers, consolidated into 33 by
 algorithm, plus 9 candidate datasets and 6 papers read in detail. Citations
 are `[n]` with the name of whoever read the paper.

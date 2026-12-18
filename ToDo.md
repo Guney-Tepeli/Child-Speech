@@ -22,7 +22,7 @@ are clean transcripts with no disfluency marked. Fixing the adult class, the
 split and the noise reduction all improve the pipeline; none of them produces
 a stuttering label.
 
-`Excel Tabloları/Dataset - Algorithms.xlsx` lists four stutter-labelled
+`literature/Dataset - Algorithms.xlsx` lists four stutter-labelled
 corpora. SEP-28k was downloaded on 11 September 2026; the other three still
 need an access request:
 
@@ -341,7 +341,7 @@ the examiner's is what makes a session recording usable at all. Whether it
 belongs in the thesis depends on whether the end-to-end pipeline is part of
 the claim or just infrastructure.
 
-`After Encoding/dataset/adult/` is empty and nothing in this project can fill
+`child_adult/dataset/adult/` is empty and nothing in this project can fill
 it. Both diarized speakers in `clean_9m.WAV` and all of `test_audios` profile
 as children; the only adult-sounding material is 12 segments from `FINAL.wav`,
 about 12 seconds total.
@@ -363,12 +363,12 @@ Four routes, not yet chosen:
   first to confirm the speakers really are adults.
 
 Once the folder has audio, add a `file,speaker` row for every adult clip to
-`After Encoding/speakers.csv` before training. The file currently covers the
+`child_adult/speakers.csv` before training. The file currently covers the
 child class only, and `interpreting.py` gives any clip missing from it a group
 of its own, which puts the same adult in both halves of the split. Then:
 
 ```bash
-cd "DiarizationYENİİİ/After Encoding"
+cd "diarization/child_adult"
 python3 build_dataset.py && python3 interpreting.py && python3 test/test_model.py
 ```
 

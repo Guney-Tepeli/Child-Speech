@@ -4,7 +4,7 @@ What the reviewed methods are worth for this project's actual task: detecting
 stuttering events in children's speech, with little labelled data, for a
 thesis whose contribution is a proposed method rather than a survey.
 
-The evidence is `Excel Tabloları/algoritmalar tablosu.xlsx`. The numbers below
+The evidence is `literature/algoritmalar tablosu.xlsx`. The numbers below
 come from that table; the judgements about fit are this project's.
 
 ## Two warnings before the ranking

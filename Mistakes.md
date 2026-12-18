@@ -136,8 +136,8 @@ when it exists.
 ### 8. The model output path and the model input path disagreed
 
 **What happened.** `interpreting.py` saved to
-`After Encoding/child_adult_classifier.pkl`. `test_model.py` loaded from
-`DiarizationYENİİİ/child_adult_classifier.pkl`, one directory up.
+`child_adult/child_adult_classifier.pkl`. `test_model.py` loaded from
+`diarization/child_adult_classifier.pkl`, one directory up.
 
 **Why it was wrong.** Training would have succeeded and testing would have
 failed with a file-not-found error pointing at a path that never existed.
@@ -165,7 +165,7 @@ commands that fix it.
 ### 10. An output folder name ended in a space
 
 **What happened.** `loudnessNormalization.py` wrote to
-`.../Final Diarization/child3 ` with a trailing space.
+`.../preprocessing/child3 ` with a trailing space.
 
 **Why it was wrong.** It creates a folder that looks identical to `child3` in
 most listings and breaks any path typed by hand.
@@ -313,7 +313,7 @@ the children in it are typically developing. The ToDo list read as though the
 adult class were the last blocker, when it only unblocks diarization.
 
 **Fix.** README.md now states the goal first and says plainly what the corpus
-can and cannot be used for. The literature review in `Excel Tabloları/` is
+can and cannot be used for. The literature review in `literature/` is
 summarised there, and getting stutter-labelled audio is ToDo.md item 1.
 
 ---
@@ -465,7 +465,7 @@ short enough that a trimmed onset takes a whole word.
 
 ### 24. `build_dataset.py` copies the preprocessing instead of importing it
 
-**What happens.** `DiarizationYENİİİ/After Encoding/build_dataset.py` carries
+**What happens.** `diarization/child_adult/build_dataset.py` carries
 its own `PROP_DECREASE`, `TARGET_SR` and `TARGET_LUFS`, and its own copy of
 the noise reduction and loudness code, rather than importing `Final
 Diarization/3in1.py` the way the three stage scripts do.

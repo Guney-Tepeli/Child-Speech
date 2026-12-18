@@ -80,7 +80,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 
 CHILD_REFERENCE = os.path.join(
-    PROJECT_ROOT, "Final Diarization", "child_v2_final")
+    PROJECT_ROOT, "preprocessing", "child_v2_final")
 
 
 def main(argv):

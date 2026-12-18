@@ -1,7 +1,7 @@
 """Populate dataset/child and dataset/adult for the child/adult classifier.
 
 The child class is filled from the preprocessed corpus in
-Final Diarization/child_v2_final. The adult class has no source inside this
+preprocessing/child_v2_final. The adult class has no source inside this
 project: every recording that was checked - clean_9m.WAV (both diarized
 speakers), test_audios, and the corpus itself - profiles as child speech.
 See dataset/adult/README.md for what still has to be recorded or sourced.
@@ -23,7 +23,7 @@ import soundfile as sf
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parents[1]
 
-CORPUS_FINAL = PROJECT_ROOT / "Final Diarization" / "child_v2_final"
+CORPUS_FINAL = PROJECT_ROOT / "preprocessing" / "child_v2_final"
 
 DATASET_DIR = HERE / "dataset"
 CHILD_DIR = DATASET_DIR / "child"
@@ -40,7 +40,7 @@ MIN_PER_CLASS = 60
 
 
 def preprocess(in_path, out_path):
-    """Noise reduction then loudness normalisation, matching Final Diarization/3in1.py.
+    """Noise reduction then loudness normalisation, matching preprocessing/3in1.py.
 
     The VAD stage is skipped here: these clips are already speech-only
     diarization output, so gating them again would only clip the edges.
@@ -68,7 +68,7 @@ def fill_child():
     if not CORPUS_FINAL.is_dir():
         sys.exit(
             f"Corpus not found: {CORPUS_FINAL}\n"
-            'Run "Final Diarization/3in1.py" first.'
+            'Run "preprocessing/3in1.py" first.'
         )
 
     n = 0

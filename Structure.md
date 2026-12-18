@@ -11,8 +11,8 @@ problem found and how it was resolved.
 `.gitignore` excludes every audio extension, because the corpus is voice
 recordings of children and is personal data. So a fresh clone contains the
 scripts and these notes and nothing else: the folders the scripts expect —
-`Final Diarization/child`, `Final Diarization/child_v2_final`,
-`After Encoding/dataset/child`, `DiarizationYENİİİ/voices` — are absent, and
+`preprocessing/child`, `preprocessing/child_v2_final`,
+`child_adult/dataset/child`, `diarization/voices` — are absent, and
 every script that touches audio fails until they are supplied.
 
 A full copy of the project taken 7 September 2026, audio included, is at
@@ -34,7 +34,7 @@ ToDo.md                     what is left
 Mistakes.md                 problems found, and their fixes
 Structure.md                this file
 
-Excel Tabloları/            the literature review behind the project
+literature/                 the literature review behind the project
   algoritmalar tablosu.xlsx   sheet "By paper": 79 algorithm records, one per
                               algorithm per paper. Sheet "Merged by
                               algorithm": the same consolidated to 33
@@ -43,7 +43,7 @@ Excel Tabloları/            the literature review behind the project
                               considered for it
   Important Articles.xlsx     6 papers read in detail
 
-Final Diarization/          audio preprocessing
+preprocessing/              audio preprocessing
   3in1.py                   the chain: noise -> vad -> loudness
   backgroundCleaning.py     stage 1 alone: child -> child_v2_step1_noise
   speech_detection.py       stage 2 alone: -> child_v2_step2_speech
@@ -54,13 +54,13 @@ Final Diarization/          audio preprocessing
   child_v2_step2_speech/    (not in git)
   child_v2_final/           (not in git) chain output, 16 kHz, -23 LUFS
 
-DiarizationYENİİİ/          speaker work
+diarization/                speaker work
   diarization/
     diarization.py          pyannote speaker-diarization-3.1
     test_audios/            (not in git) 13 short reference clips
   voices/                   (not in git) clean_9m.WAV 9m53s, FINAL.wav 31s
   loudness_normalized_audio/  (not in git) both of the above, normalised
-  After Encoding/
+  child_adult/
     build_dataset.py        fills dataset/, preps the test segments
     interpreting.py         WavLM embeddings -> logistic regression
     acoustic_age.py         F0 + formant profiler for triaging recordings
@@ -130,7 +130,7 @@ test set is the official one, untouched, and no speaker appears in two splits.
 
 ## The review workbooks
 
-`Excel Tabloları/` is where the project's reasoning lives, and it is the only
+`literature/` is where the project's reasoning lives, and it is the only
 part of the repository not driven by a script.
 
 `algoritmalar tablosu.xlsx` has one sheet per level of detail. **By paper** is
@@ -178,27 +178,27 @@ produced them.
 
 ```bash
 # corpus: raw child/ -> child_v2_final/
-python3 "Final Diarization/3in1.py"
+python3 "preprocessing/3in1.py"
 
 # dataset: fills dataset/child, preps the test segments,
 #          reports the adult class as blocked
-python3 "DiarizationYENİİİ/After Encoding/build_dataset.py"
+python3 "diarization/child_adult/build_dataset.py"
 
 # train, once dataset/adult has recordings
-python3 "DiarizationYENİİİ/After Encoding/interpreting.py"
+python3 "diarization/child_adult/interpreting.py"
 
 # inference over the diarized segments
-python3 "DiarizationYENİİİ/After Encoding/test/test_model.py"
+python3 "diarization/child_adult/test/test_model.py"
 
 # profile a folder of unknown recordings for child vs adult
-python3 "DiarizationYENİİİ/After Encoding/acoustic_age.py" /path/to/folder
+python3 "diarization/child_adult/acoustic_age.py" /path/to/folder
 ```
 
 Diarization is separate and needs no token, because every pyannote checkpoint
 is already in the local Hugging Face cache:
 
 ```bash
-HF_HUB_OFFLINE=1 python3 "DiarizationYENİİİ/diarization/diarization.py"
+HF_HUB_OFFLINE=1 python3 "diarization/diarization/diarization.py"
 ```
 
 Without `HF_HUB_OFFLINE=1` the script reads a token from the `HF_TOKEN`
